@@ -1,0 +1,236 @@
+PROFILE PAGE REDESIGN INSTRUCTIONS
+Generated: 2026-05-14
+Target file: src/pages/Profile.tsx
+Related file: src/pages/AccountSettings.tsx
+
+OBJECTIVE
+Turn the Profile page into one coherent scrolling page.
+Settings should no longer be a tab. It should appear as a lower section on the same page when the user scrolls down.
+The whole page should feel more logical, visually appealing, easier to understand, and easier to navigate.
+Only logically important information should stand out.
+The layout should be more organized and less noisy.
+
+CORE STRUCTURAL CHANGE
+Remove the tab-driven page structure from Profile.
+Replace it with vertically stacked sections in a clear reading order.
+Embed the settings UI as a lower section instead of a separate tab.
+Keep trainer-only content lower on the page so the page flow remains logical for standard users.
+
+RECOMMENDED PAGE ORDER
+1. Profile hero
+2. Snapshot stats row
+3. Progress section
+4. Personal bests section
+5. Awards / achievements section
+6. Settings section
+7. Clients section (trainer only)
+
+SECTION-BY-SECTION PLAN
+
+1. PROFILE HERO
+Purpose:
+Present identity first and establish context for the whole page.
+
+Contents:
+- Avatar
+- Display name
+- Short bio
+- Role badge if useful
+- Small action row
+
+Actions to keep:
+- Settings anchor / jump link to the settings section
+- Methods link if methods remain separate and important
+- Logout as a secondary action
+
+Actions to remove or downgrade:
+- Share Stats unless the feature is fully implemented and actually useful
+- Any action that is not used often enough to deserve top placement
+
+Design guidance:
+- Compact and clean
+- Left-aligned on desktop
+- Avoid oversized pills and oversized shadows
+- Use one clear title and quieter supporting text
+
+2. SNAPSHOT STATS ROW
+Purpose:
+Give a quick overview at a glance.
+
+Recommended visible metrics:
+- Workouts
+- Total volume
+- PB count
+- Client count if trainer
+
+Possible removal:
+- Achievements count should not be in the top summary row unless it directly matters to user behavior
+
+Design guidance:
+- Keep the cards equal height
+- Use tighter spacing
+- Use subtle borders instead of heavy shadows where possible
+- Use strong color only for icons or one number accent, not for every card
+
+3. PROGRESS SECTION
+Purpose:
+This is the main content area and should come before settings.
+
+Contents:
+- Section heading and short helper text
+- Filters row:
+  - Exercise selector
+  - Date range selector
+- Main chart area
+
+Display logic:
+- If exercise = all, show overall volume chart
+- If a specific exercise is selected, show exercise performance chart and supporting analytics
+
+Design guidance:
+- Make filter controls compact and aligned in one row when possible
+- The chart card should be one of the most visually important sections
+- Avoid overly decorative containers around controls
+
+4. PERSONAL BESTS SECTION
+Purpose:
+Support the progress story with concrete performance data.
+
+Contents:
+- Rep-specific PB list
+- Max-weight chart or supporting small chart
+
+Design guidance:
+- Treat as secondary to the main progress section
+- Keep list rows simple and clean
+- Avoid excessive badges, gradients, or overly thick card styling
+
+5. AWARDS / ACHIEVEMENTS SECTION
+Purpose:
+Show secondary motivational data without distracting from the real utility of the page.
+
+Design guidance:
+- Keep lighter visual emphasis than the hero and progress sections
+- Make this a simple grid or compact block
+- If the awards are mostly placeholder content, visually de-emphasize them
+
+6. SETTINGS SECTION
+Purpose:
+Move settings into the flow of the page so users naturally reach them after the main profile content.
+
+Contents:
+Embed the current settings UI here as its own section, not as a tab.
+
+Recommended subsection split:
+A. Account mode and identity
+- Role switcher
+- Any identity/account state that matters
+
+B. Connections
+- Share access / invitation code
+- Trainer/client pairing state
+- Add client flow for trainers
+
+Design guidance:
+- Give Settings its own section heading and one short description
+- Keep the settings cards visually quieter than the hero and charts
+- Avoid giant invitation code typography
+- Make inputs and buttons compact and professional
+- The settings area should feel like account configuration, not a separate app inside the page
+
+7. CLIENTS SECTION (TRAINER ONLY)
+Purpose:
+Trainer tools belong later in the page because they are role-specific and should not compete with profile identity or user progress.
+
+Contents:
+- Client list
+- Selected client detail / workout history
+
+Design guidance:
+- Keep this as the last section on the page
+- Make selection state clear but not visually overwhelming
+- Simplify the empty state so it points users toward the settings connection flow
+
+GLOBAL DESIGN PRINCIPLES
+
+A. REMOVE EXCESS UI NOISE
+Reduce:
+- Too many uppercase labels
+- Overly large rounded corners everywhere
+- Excessive shadow usage
+- Oversized controls
+- Decorative background elements that do not communicate meaning
+
+B. USE TYPOGRAPHY HIERARCHY INSTEAD OF DECORATION
+Hierarchy should be:
+- One large page title
+- Medium section headers
+- Quiet helper text
+- Bold metric values
+- Small subdued labels
+
+C. ONLY IMPORTANT THINGS SHOULD STAND OUT
+Strong emphasis should be reserved for:
+- Main page title
+- Primary chart / performance data
+- Active or important user state
+- Success / linked connection status
+
+Less important content should be quieter:
+- Secondary labels
+- Fine print
+- Achievement placeholders
+- Rarely used actions
+
+D. LIMIT PRIMARY ACTIONS
+Each section should have at most one clearly primary action.
+Do not make every button look equally important.
+
+E. MAKE THE PAGE READ TOP TO BOTTOM
+A user should understand the page in this order:
+- Who am I?
+- What is my current fitness snapshot?
+- How am I progressing?
+- What are my key records?
+- How is my account configured?
+- If I am a trainer, who do I manage?
+
+PROPOSED IMPLEMENTATION DIRECTION
+Recommended approach: conservative restructure first.
+
+Conservative restructure means:
+- Remove tabs from Profile
+- Keep most existing cards/charts/components
+- Reorder content into a vertical layout
+- Embed settings lower on the page
+- Simplify spacing, typography, and emphasis
+
+Why this is the recommended first pass:
+- Fixes the main information architecture problem
+- Reduces visual clutter without rewriting everything
+- Lower risk than a full redesign
+- Easier to validate with the current codebase
+
+ALTERNATIVE APPROACH
+Strong redesign:
+- Rebuild the entire Profile page layout from scratch as a more editorial profile dashboard
+- This may look better if done well, but it is more disruptive and higher risk
+
+RECOMMENDED NEXT IMPLEMENTATION STEPS
+1. Remove Tabs and TabsContent usage from src/pages/Profile.tsx
+2. Convert existing tab content into vertically stacked sections
+3. Move embedded AccountSettings out of tab context into a dedicated lower section
+4. Simplify the hero action row
+5. Rebuild the stat row with more disciplined visual hierarchy
+6. Tighten spacing, card treatment, and typography across the page
+7. Move trainer-only client tools to the bottom of the page
+8. Review the full page in browser and adjust density, spacing, and emphasis
+
+SUCCESS CRITERIA
+The redesign is successful if:
+- The page reads naturally from top to bottom
+- Settings are part of the page instead of a separate mode
+- The user can understand the layout without hunting through tabs
+- Important information stands out, unimportant content recedes
+- Controls and fields feel compact, intentional, and professional
+- Trainer-only content does not clutter the default user experience

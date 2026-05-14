@@ -13,14 +13,13 @@ import { WorkoutProvider } from './context/WorkoutContext';
 
 // Pages
 import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
+// import Dashboard from './pages/Dashboard';
 import WorkoutLog from './pages/WorkoutLog';
 import ExerciseLogger from './pages/ExerciseLogger';
 import MethodManagement from './pages/MethodManagement';
 import Analysis from './pages/Analysis';
 import Exercises from './pages/Exercises';
 import Profile from './pages/Profile';
-import AccountSettings from './pages/AccountSettings';
 import Navbar from './components/Navbar';
 
 export default function App() {
@@ -69,14 +68,14 @@ export default function App() {
           <main className={user ? "pb-20 md:pb-0 md:pl-64" : ""}>
             <Routes>
               <Route path="/login" element={!user ? <Login /> : <Navigate to="/" />} />
-              <Route path="/" element={user ? <Dashboard /> : <Navigate to="/login" />} />
+              <Route path="/" element={user ? <Navigate to="/profile" /> : <Navigate to="/login" />} />
               <Route path="/workout/today" element={user ? <WorkoutLog /> : <Navigate to="/login" />} />
               <Route path="/workout/log/:exerciseIndex" element={user ? <ExerciseLogger /> : <Navigate to="/login" />} />
               <Route path="/settings/methods" element={user ? <MethodManagement /> : <Navigate to="/login" />} />
               <Route path="/analysis" element={user ? <Analysis /> : <Navigate to="/login" />} />
               <Route path="/exercises" element={user ? <Exercises /> : <Navigate to="/login" />} />
               <Route path="/profile" element={user ? <Profile /> : <Navigate to="/login" />} />
-              <Route path="/settings" element={user ? <AccountSettings /> : <Navigate to="/login" />} />
+              <Route path="/settings" element={user ? <Navigate to="/profile" replace /> : <Navigate to="/login" />} />
             </Routes>
           </main>
           <Toaster position="top-center" />

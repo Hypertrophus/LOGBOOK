@@ -1,14 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { 
-  LayoutDashboard, 
+  // LayoutDashboard, 
   Dumbbell, 
   Search, 
   User as UserIcon,
   LogOut,
   PlusCircle,
-  BarChart2,
-  Settings
+  BarChart2
 } from 'lucide-react';
 import { auth } from '../lib/firebase';
 import { cn } from '../lib/utils';
@@ -23,12 +22,11 @@ export default function Navbar({ user }: NavbarProps) {
   const location = useLocation();
 
   const navItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
+    // { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
     { icon: PlusCircle, label: 'Log', path: '/workout/today' },
     { icon: BarChart2, label: 'Analysis', path: '/analysis' },
     { icon: Search, label: 'Library', path: '/exercises' },
     { icon: UserIcon, label: 'Profile', path: '/profile' },
-    { icon: Settings, label: 'Settings', path: '/settings' },
   ];
 
   const handleLogout = () => auth.signOut();

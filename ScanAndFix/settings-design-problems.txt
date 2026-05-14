@@ -1,0 +1,92 @@
+SETTINGS PAGE — DESIGN PROBLEMS
+File: src/pages/AccountSettings.tsx
+Generated: 2026-05-14
+=================================================================
+
+1. ROLE TOGGLE IS CONFUSING AND ASYMMETRIC
+   - The "User" button only fires handleRoleToggle when role IS trainer.
+   - The "Trainer" button only fires when role IS NOT trainer.
+   - Clicking the already-active button does nothing, with no feedback.
+   - Users with no profile (profile is null) see the toggle in an indeterminate
+     state — neither button will be highlighted because profile?.role is undefined.
+   - Fix: Disable or visually grey out the currently-active option and show a
+     tooltip. Guard against null profile before rendering the toggle.
+
+2. LOADING STATE USES WRONG ICON (SEMANTIC MISMATCH)
+   - The loading spinner uses <RefreshCw> (a "refresh data" icon), which is also
+     reused for the "Refresh code" button and the spinner inside the search button.
+   - Three different UI contexts share the same icon, making meaning ambiguous.
+   - Fix: Use a dedicated Loader2 icon from lucide-react for loading states only.
+
+3. CARD LAYOUT BREAKS WHEN USER IS NOT A TRAINER
+   - The grid is `md:grid-cols-2` but the second card ("Recruit Client") is
+     conditionally hidden for non-trainers.
+   - The first card then stretches to full width unexpectedly, which changes its
+     visual weight without any layout adjustment.
+   - Fix: Conditionally apply `md:grid-cols-1` or keep the card always visible
+     with a locked/greyed state for non-trainers.
+
+4. "SYNC DATA" CARD TITLE IS MISLEADING
+   - The card is labelled "Sync Data" with a <RefreshCw> icon, but its actual
+     function is generating a pairing/invitation code — not syncing data.
+   - Fix: Rename to "Share Access" or "Invite Trainer" with an appropriate icon
+     (e.g. Share2 or LinkIcon).
+
+5. COPY BUTTON HAS NO VISUAL FEEDBACK STATE
+   - Clicking the copy icon calls navigator.clipboard.writeText and shows a toast,
+     but the icon itself never changes (e.g. to a Check mark).
+   - Toasts can be missed; the button gives no in-place confirmation.
+   - Fix: Temporarily swap the <Copy> icon to <Check> for ~2 seconds after copy,
+     similar to how pairingTrainer already uses a Check badge.
+
+6. PAIRING CODE DISPLAY HAS NO EXPIRY INDICATOR
+   - The code expires in 24 hours (per the fine-print note), but there is no
+     visible countdown, timestamp, or expiry warning on the generated code card.
+   - Users may share an already-expired code without realising it.
+   - Fix: Store and display the generation timestamp; show a warning if the code
+     is approaching or past 24 hours.
+
+7. FOUND-ACCOUNT AVATAR HAS NO FALLBACK IMAGE
+   - `<img src={pairingTrainer.photoURL}>` has no `onError` handler or fallback.
+   - If photoURL is null, undefined, or broken, a broken-image icon renders.
+   - Fix: Add a fallback using the user's initials or a default avatar component
+     (the project already has src/components/ui/avatar.tsx).
+
+8. CONFIRM / CANCEL BUTTON INDENTATION IS INCONSISTENT
+   - Inside the "Found Account" panel, the two action buttons have different
+     left-padding in the JSX (Confirm has extra leading whitespace before it),
+     making the source inconsistent, though visually they share a `flex gap-3`.
+   - Minor but indicates copy-paste drift. Fix: Normalise indentation.
+
+9. NO EMPTY STATE WHEN PROFILE FAILS TO LOAD
+   - If `loadProfile()` catches an error, `loading` is set to false but `profile`
+     remains null. The page renders with null profile and no error message.
+   - Role toggle, code generation, and pairing sections all behave silently
+     because they guard with `if (!profile)` and return early with no UI hint.
+   - Fix: Add an error state and show a user-friendly message with a retry button.
+
+10. FINE-PRINT NOTE IS TOO SMALL TO BE ACCESSIBLE
+    - The expiry note uses `text-[9px]` — well below WCAG minimum readable size.
+    - Fix: Raise to at least text-xs (12px) and ensure contrast ratio meets 4.5:1.
+
+11. "RECRUIT CLIENT" LANGUAGE IS UNUSUAL
+    - "Recruit Client" is an unconventional label. Standard UX patterns use
+      "Add Client" or "Connect Client".
+    - Fix: Rename to "Add Client" for clarity.
+
+12. SEARCH BUTTON HAS NO DISABLED STATE WHEN INPUT IS EMPTY
+    - The search/arrow button fires handleSearchClient even when pairingCodeInput
+      is empty (the guard is inside the function, not on the button).
+    - Fix: Add `disabled={!pairingCodeInput || searchingTrainer}` to the button.
+
+13. PAGE HAS NO BACK NAVIGATION
+    - There is no back button or breadcrumb. On mobile, users must rely on the
+      browser back gesture or bottom Navbar — which may not be obvious.
+    - Fix: Add a back arrow / breadcrumb in the page header.
+
+14. LARGE BOTTOM PADDING IS HARD-CODED (pb-32)
+    - `pb-32` (128px) is applied unconditionally. On desktop this wastes space;
+      on mobile it may not be enough to clear a fixed navbar.
+    - Fix: Use a responsive value (e.g. `pb-16 md:pb-8`) or a CSS variable tied
+      to the navbar height.
+=================================================================

@@ -26,7 +26,7 @@ import {
 import { ScrollArea } from '../components/ui/scroll-area';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
-import { format, subDays, addDays, isToday, getWeekOfMonth } from 'date-fns';
+import { format, subDays, addDays, isToday, getWeekOfMonth, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, startOfDay, subMonths, addMonths } from 'date-fns';
 import { cn } from '../lib/utils';
 
 export default function WorkoutLog() {
@@ -36,6 +36,10 @@ export default function WorkoutLog() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isExerciseDialogOpen, setIsExerciseDialogOpen] = useState(false);
   const [loadingWorkout, setLoadingWorkout] = useState(false);
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
+  const [workoutsInMonth, setWorkoutsInMonth] = useState<Workout[]>([]);
+  const [loadingMonthWorkouts, setLoadingMonthWorkouts] = useState(false);
 
   const getDefaultWorkoutName = (date: Date) => {
     const monthYear = format(date, 'MMMM yyyy');
@@ -83,6 +87,47 @@ export default function WorkoutLog() {
     fetchExercises();
   }, []);
 
+  const loadMonthWorkouts = async () => {
+    if (!auth.currentUser) return;
+    setLoadingMonthWorkouts(true);
+    try {
+      const allWorkouts = await workoutService.getWorkouts(auth.currentUser.uid);
+      const monthStart = Math.floor(startOfMonth(calendarMonth).getTime() / 1000);
+      const monthEnd = Math.floor(endOfMonth(calendarMonth).getTime() / 1000);
+      const filtered = allWorkouts.filter(w => {
+        const wDate = typeof w.date === 'number' ? w.date : Math.floor(new Date(w.date as any).getTime() / 1000);
+        return wDate >= monthStart && wDate <= monthEnd;
+      });
+      setWorkoutsInMonth(filtered);
+    } catch (error) {
+      console.error('Failed to load month workouts', error);
+    } finally {
+      setLoadingMonthWorkouts(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isCalendarOpen) {
+      loadMonthWorkouts();
+    }
+  }, [isCalendarOpen, calendarMonth]);
+
+  const getWorkoutDatesInMonth = () => {
+    return workoutsInMonth.map((w) => {
+      const wDateMs = typeof w.date === 'number' 
+        ? w.date < 1_000_000_000_000 ? w.date * 1000 : w.date
+        : new Date(w.date as any).getTime();
+      return startOfDay(new Date(wDateMs));
+    });
+  };
+
+  const daysInMonth = eachDayOfInterval({
+    start: startOfMonth(calendarMonth),
+    end: endOfMonth(calendarMonth),
+  });
+
+  const workoutDays = getWorkoutDatesInMonth();
+
   const calculateTotals = () => {
     let volume = 0;
     let reps = 0;
@@ -128,9 +173,75 @@ export default function WorkoutLog() {
     <div className="p-4 sm:p-6 max-w-2xl mx-auto pb-32 min-h-screen">
       <div className="flex flex-col gap-1 mb-6">
         <header className="flex items-center justify-between">
-          <h1 className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-400">
-            {isToday(selectedDate) ? 'TODAY\'S SESSION' : format(selectedDate, 'EEEE, MMM d').toUpperCase()}
-          </h1>
+          <Dialog open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+            <DialogTrigger asChild>
+              <button onClick={() => { setCalendarMonth(selectedDate); setIsCalendarOpen(true); }} className="text-left group">
+                <h1 className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-400 group-hover:text-neutral-600 transition-colors cursor-pointer flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4" />
+                  {isToday(selectedDate) ? 'TODAY\'S SESSION' : format(selectedDate, 'EEEE, MMM d').toUpperCase()}
+                </h1>
+              </button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-sm">
+              <DialogHeader>
+                <DialogTitle className="text-center">{format(calendarMonth, 'MMMM yyyy')}</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setCalendarMonth(prev => subMonths(prev, 1))}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setCalendarMonth(prev => addMonths(prev, 1))}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </div>
+                <div className="grid grid-cols-7 gap-1">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                    <div key={day} className="text-center text-[10px] font-black text-neutral-400 py-2">
+                      {day}
+                    </div>
+                  ))}
+                  {daysInMonth.map(day => {
+                    const hasWorkout = workoutDays.some(wd => isSameDay(wd, day));
+                    const isSelected = isSameDay(day, selectedDate);
+                    return (
+                      <button
+                        key={day.toISOString()}
+                        onClick={() => {
+                          setSelectedDate(day);
+                          setIsCalendarOpen(false);
+                        }}
+                        className={cn(
+                          'relative flex flex-col items-center justify-center p-2 rounded-lg text-sm font-semibold transition-all',
+                          isSelected
+                            ? 'bg-blue-500 text-white shadow-md'
+                            : 'hover:bg-neutral-100 text-neutral-900'
+                        )}
+                      >
+                        <span>{format(day, 'd')}</span>
+                        {hasWorkout && (
+                          <div className="absolute bottom-1 w-1.5 h-1.5 bg-green-500 rounded-full" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {loadingMonthWorkouts && (
+                  <p className="text-xs text-neutral-400 text-center">Loading workouts...</p>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon" onClick={() => setSelectedDate(prev => subDays(prev, 1))} className="text-neutral-400 h-8 w-8">
               <ChevronLeft className="w-5 h-5" />

@@ -58,35 +58,47 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const [setMethods, setSetMethods] = useState<SetMethod[]>([]);
 
-  const refreshSetMethods = async () => {
-    const methods = await workoutService.getSetMethods();
-    
-    // Add default methods if they don't exist or just provide them as fallbacks
-    const defaults: SetMethod[] = [
-      { id: 'standard', name: 'Standard', type: 'standard', isCustom: false, steps: [] },
-      { id: 'warm-up', name: 'Warm-up', type: 'warm-up', isCustom: false, steps: [] },
-      { id: 'failure', name: 'Failure', type: 'failure', isCustom: false, steps: [] },
-      { 
-        id: 'drop-1', 
-        name: 'Drop Set (1)', 
-        type: 'drop-set', 
-        isCustom: false, 
-        steps: [{ weightMultiplier: 0.8 }] 
-      },
-      { 
-        id: 'drop-2', 
-        name: 'Drop Set (2)', 
-        type: 'drop-set', 
-        isCustom: false, 
-        steps: [{ weightMultiplier: 0.8 }, { weightMultiplier: 0.6 }] 
-      }
-    ];
+  const defaultSetMethods: SetMethod[] = [
+    { id: 'standard', name: 'Standard', type: 'standard', isCustom: false, steps: [] },
+    { id: 'warm-up', name: 'Warm-up', type: 'warm-up', isCustom: false, steps: [] },
+    { id: 'failure', name: 'Failure', type: 'failure', isCustom: false, steps: [] },
+    {
+      id: 'drop-1',
+      name: 'Drop Set (1)',
+      type: 'drop-set',
+      isCustom: false,
+      steps: [{ weightMultiplier: 0.8 }]
+    },
+    {
+      id: 'drop-2',
+      name: 'Drop Set (2)',
+      type: 'drop-set',
+      isCustom: false,
+      steps: [{ weightMultiplier: 0.8 }, { weightMultiplier: 0.6 }]
+    }
+  ];
 
-    setSetMethods([...defaults, ...(methods as SetMethod[])]);
+  const refreshSetMethods = async () => {
+    setSetMethods(defaultSetMethods);
+
+    if (!auth.currentUser) {
+      return;
+    }
+
+    const methods = await workoutService.getSetMethods();
+    setSetMethods([...defaultSetMethods, ...(methods as SetMethod[])]);
   };
 
   useEffect(() => {
     refreshSetMethods();
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged(() => {
+      refreshSetMethods();
+    });
+
+    return unsubscribe;
   }, []);
 
   useEffect(() => {

@@ -117,6 +117,15 @@ export const workoutService = {
     }
   },
 
+  async deleteWorkout(id: string) {
+    try {
+      await deleteDoc(doc(db, 'workouts', id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `workouts/${id}`);
+      throw error;
+    }
+  },
+
   async getWorkouts(userId: string) {
     try {
       const q = query(
