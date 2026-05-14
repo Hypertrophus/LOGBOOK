@@ -1,0 +1,150 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        request.auth.token.email.lower() == "romchiksaf94@gmail.com"
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ===============================================================
+    // Entity Validations
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid is string && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 128 &&
+             (data.get('displayName', '') is string && data.get('displayName', '').size() <= 100);
+    }
+
+    function isValidProfile(data) {
+      return data.get('displayName', '') is string && data.get('displayName', '').size() <= 100;
+    }
+
+     function isValidExercise(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 128 &&
+             data.category is string && data.category.size() > 0 && data.category.size() <= 128 &&
+             (data.isCustom == false || data.createdBy == request.auth.uid) &&
+             (data.get('isPublic', false) is bool) &&
+             (data.get('createdAt', 0) is number);
+    }
+
+    function isValidWorkout(data) {
+      return data.userId == request.auth.uid &&
+             data.date is number;
+    }
+
+    function isValidSetMethod(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 128 &&
+             data.type is string && data.type.size() <= 64 &&
+             data.isCustom is bool &&
+             data.createdBy == request.auth.uid &&
+             data.steps is list && data.steps.size() <= 20 &&
+             (data.get('description', '') is string && data.get('description', '').size() <= 1000) &&
+             (data.get('createdAt', 0) is number);
+    }
+
+    function isValidPairingCode(data) {
+      return data.userId == request.auth.uid &&
+             (data.get('createdAt', 0) is number);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) || (
+        isSignedIn() && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trainerId']) &&
+        request.resource.data.trainerId == request.auth.uid
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /profiles/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) && isValidProfile(incoming());
+    }
+
+    match /exercises/{exerciseId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidExercise(incoming()) && (
+        (incoming().isCustom == false && isAdmin()) ||
+        (incoming().isCustom == true && incoming().createdBy == request.auth.uid)
+      );
+      allow update: if isSignedIn() && (existing().createdBy == request.auth.uid || isAdmin()) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'muscleGroup', 'isPublic']);
+      allow delete: if isSignedIn() && (existing().createdBy == request.auth.uid || isAdmin());
+    }
+
+    match /workouts/{workoutId} {
+      allow read: if isSignedIn() && (
+        resource.data.userId == request.auth.uid || 
+        isAdmin() || 
+        get(/databases/$(database)/documents/users/$(resource.data.userId)).data.trainerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid || 
+        get(/databases/$(database)/documents/users/$(resource.data.userId)).data.trainerId == request.auth.uid
+      );
+      allow create: if isSignedIn() && isValidWorkout(incoming()) && (request.method == 'list' || isValidId(workoutId));
+      allow update: if isSignedIn() && existing().userId == request.auth.uid && isValidWorkout(incoming()) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'date', 'notes', 'totalVolume', 'totalReps', 'exercises', 'updatedAt']);
+      allow delete: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /social/{actionId} {
+      allow read: if isSignedIn() && (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid);
+      allow create: if isSignedIn() && incoming().fromUserId == request.auth.uid && (request.method == 'list' || isValidId(actionId));
+      allow update, delete: if isSignedIn() && (existing().fromUserId == request.auth.uid || existing().toUserId == request.auth.uid);
+    }
+
+    match /setMethods/{methodId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidSetMethod(incoming()) && (request.method == 'list' || isValidId(methodId));
+      allow update: if isSignedIn() && existing().createdBy == request.auth.uid && isValidSetMethod(incoming()) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'steps']);
+      allow delete: if isSignedIn() && (existing().createdBy == request.auth.uid || isAdmin());
+    }
+
+    match /pairingCodes/{code} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidPairingCode(incoming());
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}

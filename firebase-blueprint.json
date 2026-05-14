@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and statistics",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "totalWorkouts": { "type": "number" },
+            "totalVolume": { "type": "number" },
+            "personalBests": { "type": "object" }
+          }
+        },
+        "achievements": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["uid", "email"]
+    },
+    "Exercise": {
+      "title": "Exercise",
+      "description": "Exercise definition",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "muscleGroup": { "type": "string" },
+        "isCustom": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "number", "description": "Unix timestamp in seconds" }
+      },
+      "required": ["name"]
+    },
+    "Workout": {
+      "title": "Workout",
+      "description": "A single workout session",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "number", "description": "Unix timestamp in seconds" },
+        "notes": { "type": "string" },
+        "totalVolume": { "type": "number" },
+        "totalReps": { "type": "number" },
+        "exercises": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "exerciseId": { "type": "string" },
+              "exerciseName": { "type": "string" },
+              "sets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "weight": { "type": "number" },
+                    "reps": { "type": "number" },
+                    "method": { "type": "string" },
+                    "comment": { "type": "string" },
+                    "rpe": { "type": "number" },
+                    "percentage1RM": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "required": ["userId", "date"]
+    },
+    "SocialAction": {
+      "title": "SocialAction",
+      "description": "Friend requests or follows",
+      "type": "object",
+      "properties": {
+        "fromUserId": { "type": "string" },
+        "toUserId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted"] },
+        "timestamp": { "type": "number", "description": "Unix timestamp in seconds" }
+      }
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "Public user profile",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "stats": { "type": "object" }
+      }
+    },
+    "SetMethod": {
+      "title": "SetMethod",
+      "description": "Definition of a specialized set technique",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "description": { "type": "string" },
+        "isCustom": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": { "type": "object" }
+        }
+      }
+    },
+    "PairingCode": {
+      "title": "PairingCode",
+      "description": "Temporary code for trainer-client linking",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "number", "description": "Unix timestamp in seconds" },
+        "expiresAt": { "type": "number", "description": "Unix timestamp in seconds" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles (private)"
+    },
+    "/profiles/{userId}": {
+      "schema": "Profile",
+      "description": "Public user profiles"
+    },
+    "/exercises": {
+      "schema": "Exercise",
+      "description": "Global and custom exercises"
+    },
+    "/workouts": {
+      "schema": "Workout",
+      "description": "Logged workouts"
+    },
+    "/setMethods": {
+      "schema": "SetMethod",
+      "description": "Standard and user-defined set methods"
+    },
+    "/social": {
+      "schema": "SocialAction",
+      "description": "Social connections"
+    },
+    "/pairingCodes": {
+      "schema": "PairingCode",
+      "description": "Codes used for pairing"
+    }
+  }
+}

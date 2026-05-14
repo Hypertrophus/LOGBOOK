@@ -1,0 +1,6 @@
+{
+  "name": "LOGBOOK",
+  "description": "A minimal, powerful workout logger with voice activation, progress tracking, and social features.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}
